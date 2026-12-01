@@ -65,7 +65,7 @@ With that, I knew that all that i needed was to start Floci by running  `docker 
 
 I revalidated this by running `docker ps` which returned my Floci image this time around.
 
-Afinal validation was to run the below command to test Floci with a quick endpoint check (for AWS CLI)
+A final validation was to run the below command to test Floci with a quick endpoint check (for AWS CLI)
 ```
 curl http://localhost:4566/_localstack/health
 ```
@@ -74,25 +74,32 @@ After initializing and validating that my Floci container is running, the next s
 
 I need to set those environment variables because I want the AWS CLI to talk to the local Floci container instead of trying to connect to real Amazon AWS servers over the internet.
 
-Without those variables:
+As seen in the Floci documentation and guide, the variables are below
 
-The AWS CLI will fail with a "Unable to locate credentials" error, or worse, accidentally send requests to real AWS if you have real credentials configured on your laptop.
+```
+export AWS_ENDPOINT_URL=http://localhost:4566
+export AWS_ACCESS_KEY_ID=test
+export AWS_SECRET_ACCESS_KEY=test
+export AWS_DEFAULT_REGION=us-east-1
+```
 
-Setting AWS_ENDPOINT_URL=http://localhost:4566 redirects all AWS commands to your local Floci container on port 4566, while test / test satisfies the AWS CLI's requirement for an Access Key and Secret Key.
+Without those variables, the AWS CLI will fail with a `"Unable to locate credentials"` error, or worse, accidentally send requests to real AWS if there are real credentials configured on my laptop.
 
+Setting `AWS_ENDPOINT_URL=http://localhost:4566` redirects all AWS commands to your local Floci container on port 4566, while test / test satisfies the AWS CLI's requirement for an Access Key and Secret Key.
 
+To set the env vars, i could run the command directly in the container (exec) or use my commandline in powershell. However, to use command line in powershell, I had to first open an interactive shell inside my floci container by running 
 
-# Unedited
-Open an interactive shell inside the running floci container
-Run this in your VS Code PowerShell terminal:
-
-PowerShell
+```
 docker exec -it floci /bin/sh
+```
 
-you do need to set those environment variables if you want the AWS CLI (or your own application code) to talk to your local Floci container instead of trying to connect to real Amazon AWS servers over the internet.
+Finally, reviewing the Floci documentation, I found that Floci includes a built-in web console (Floci UI) that lets you browse S3 buckets, query DynamoDB tables, invoke Lambdas, inspect SQS queues, and manage IAM users visually in your browser.
 
-Without those variables:
+To open the console URL in browser
+* Make sure your floci container is running (docker ps), then visit:
+` http://localhost:4566/_floci/ui`
 
-Your AWS CLI will fail with a "Unable to locate credentials" error, or worse, accidentally send requests to real AWS if you have real credentials configured on your laptop.
+* Verification: On your very first visit, you will see a brief "starting the console" screen while Floci automatically pulls the floci/floci-ui image and starts a sidecar container on port 4500, then redirects you straight to the dashboard.
 
-Setting AWS_ENDPOINT_URL=http://localhost:4566 redirects all AWS commands to your local Floci container on port 4566, while test / test satisfies the AWS CLI's requirement for an Access Key and Secret Key.
+After the web console loaded completely, I ran ` docker ps` in the VS Code terminal and I could see a second container `floci-ui` running alongside floci on port 4500
+
